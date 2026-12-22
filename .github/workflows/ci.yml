@@ -13,6 +13,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -37,9 +38,19 @@ jobs:
       # test_winjob et test_gpu_path, nvidia-smi absent pour test_diagnostic) et y
       # sont encore apres ce correctif. `-version` journalise la version obtenue.
       - name: Installer ffmpeg
+        timeout-minutes: 10
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          apt=(sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          for essai in 1 2 3; do
+            if "${apt[@]}" update && "${apt[@]}" install -y --no-install-recommends ffmpeg; then
+              break
+            fi
+            if [ "$essai" = 3 ]; then
+              echo "::error::apt n'a pas installe ffmpeg en 3 essais"
+              exit 1
+            fi
+            sleep 20
+          done
           ffmpeg -version | head -1
       - name: Lint
         run: uv run ruff check .
@@ -77,9 +88,19 @@ jobs:
       - name: Dependances
         run: uv sync
       - name: Installer ffmpeg
+        timeout-minutes: 10
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          apt=(sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          for essai in 1 2 3; do
+            if "${apt[@]}" update && "${apt[@]}" install -y --no-install-recommends ffmpeg; then
+              break
+            fi
+            if [ "$essai" = 3 ]; then
+              echo "::error::apt n'a pas installe ffmpeg en 3 essais"
+              exit 1
+            fi
+            sleep 20
+          done
           ffmpeg -version | head -1
       # -rs liste les tests sautes : sur ce runner, un skip silencieux serait
       # indiscernable d'un test qui passe.
